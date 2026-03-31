@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>写给俊俊</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;1,300&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:#1c1814;
+  --soft:#7a7168;
+  --paper:#f7f3ed;
+  --envelope:#e8dfd0;
+  --envelope-dark:#d4c8b4;
+  --flap:#ddd3c0;
+  --accent:#b8956a;
+  --line:rgba(184,149,106,0.28);
+}
+
+html,body{height:100%;overflow:hidden}
+
+body{
+  background:var(--paper);
+  font-family:'Noto Serif SC',serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* grain overlay */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;
+}
+
+/* ═══════════════════════
+   ENVELOPE SCENE
+═══════════════════════ */
+#scene{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:2.5rem;
+  z-index:200;
+  transition:opacity 0.7s ease, transform 0.7s ease;
+}
+#scene.hide{
+  opacity:0;transform:scale(0.95);
+  pointer-events:none;
+}
+
+/* ── envelope container ── */
+.env-wrap{
+  position:relative;
+  width:300px;height:200px;
+  cursor:pointer;
+  perspective:900px;
+  filter:drop-shadow(0 16px 48px rgba(0,0,0,0.13));
+  transition:filter 0.3s ease;
+}
+.env-wrap:hover{
+  filter:drop-shadow(0 20px 56px rgba(0,0,0,0.18));
+}
+
+/* envelope body (bottom part) */
+.env-body{
+  position:absolute;
+  inset:0;
+  background:var(--envelope);
+  border-radius:4px 4px 5px 5px;
+  overflow:hidden;
+}
+
+/* left and right fold triangles inside body */
+.env-body::before{
+  content:'';
+  position:absolute;inset:0;
+  background:
+    linear-gradient(to bottom right, var(--envelope-dark) 50%, transparent 50%),
+    linear-gradient(to bottom left,  var(--envelope-dark) 50%, transparent 50%);
+  background-size:50.5% 55%, 50.5% 55%;
+  background-position:left bottom, right bottom;
+  background-repeat:no-repeat;
+}
+/* bottom fold triangle */
+.env-body::after{
+  content:'';
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:0;
+  border-left:150px solid transparent;
+  border-right:150px solid transparent;
+  border-bottom:110px solid var(--envelope-dark);
+  opacity:0.55;
+}
+
+/* wax seal */
+.seal{
+  position:absolute;
+  bottom:50%;left:50%;
+  transform:translate(-50%, 50%);
+  width:38px;height:38px;
+  border-radius:50%;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  z-index:20;
+  box-shadow:0 2px 10px rgba(0,0,0,0.18);
+  transition:opacity 0.25s ease 0.3s, transform 0.25s ease 0.3s;
+}
+.seal svg{width:16px;height:16px;fill:rgba(255,255,255,0.88);}
+
+/* letter peeking inside */
+.letter-peek{
+  position:absolute;
+  bottom:14px;left:50%;
+  transform:translateX(-50%) translateY(0);
+  width:256px;height:150px;
+  background:#faf7f2;
+  border-radius:2px;
+  box-shadow:0 2px 14px rgba(0,0,0,0.09);
+  z-index:5;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform 0.85s cubic-bezier(0.22,1.1,0.36,1) 0.55s;
+}
+.peek-text{
+  font-size:0.6rem;
+  color:#c9b99a;
+  letter-spacing:0.15em;
+  font-family:'Noto Serif SC',serif;
+}
+
+/* flap — folds open upward using rotateX */
+.flap-wrap{
+  position:absolute;
+  top:0;left:0;right:0;
+  height:110px;
+  transform-origin:top center;
+  transform:rotateX(0deg);
+  transform-style:preserve-3d;
+  transition:transform 0.75s cubic-bezier(0.4,0,0.2,1) 0.1s;
+  z-index:15;
+}
+/* the triangle shape itself */
+.flap-shape{
+  position:absolute;
+  top:0;left:0;right:0;
+  height:0;
+  border-left:150px solid transparent;
+  border-right:150px solid transparent;
+  border-top:110px solid var(--flap);
+}
+.flap-shape::after{
+  content:'';
+  position:absolute;
+  top:-110px;left:-150px;right:-150px;
+  height:0;
+  border-left:150px solid transparent;
+  border-right:150px solid transparent;
+  border-top:110px solid rgba(0,0,0,0.04);
+}
+
+/* open states */
+.env-wrap.opening .flap-wrap{
+  transform:rotateX(180deg);
+}
+.env-wrap.opening .seal{
+  opacity:0;transform:translate(-50%,50%) scale(0.85);
+}
+.env-wrap.opening .letter-peek{
+  transform:translateX(-50%) translateY(-130px);
+}
+
+/* prompt */
+.prompt p{
+  font-size:0.8rem;
+  color:var(--soft);
+  letter-spacing:0.16em;
+  animation:pulse 2.6s ease-in-out infinite;
+  text-align:center;
+}
+@keyframes pulse{0%,100%{opacity:0.5}50%{opacity:1}}
+
+/* ═══════════════════════
+   LETTER PAGE
+═══════════════════════ */
+#letter-page{
+  position:fixed;inset:0;
+  overflow-y:auto;
+  opacity:0;pointer-events:none;
+  transition:opacity 0.9s ease 0.1s;
+}
+#letter-page.show{
+  opacity:1;pointer-events:auto;
+}
+
+.page{
+  max-width:640px;
+  margin:0 auto;
+  padding:5.5rem 2.6rem 8rem;
+}
+
+.l-header{
+  text-align:center;
+  margin-bottom:3.5rem;
+}
+.l-date-top{
+  font-family:'Cormorant Garamond',serif;
+  font-size:0.82rem;
+  letter-spacing:0.2em;
+  color:var(--soft);
+  margin-bottom:1.8rem;
+  opacity:0;
+  animation:up 0.9s ease forwards 0.15s;
+}
+.l-orn{
+  display:flex;align-items:center;justify-content:center;gap:1rem;
+  opacity:0;
+  animation:up 0.9s ease forwards 0.35s;
+}
+.l-orn-line{flex:1;height:1px;background:var(--line);max-width:68px;}
+.l-orn-dot{
+  width:6px;height:6px;
+  background:var(--accent);
+  transform:rotate(45deg);opacity:0.7;
+}
+
+.salutation{
+  font-size:1.18rem;font-weight:500;
+  letter-spacing:0.06em;
+  margin-bottom:2rem;
+  color:var(--ink);
+  opacity:0;
+  animation:up 0.9s ease forwards 0.55s;
+}
+
+.body{
+  line-height:2.15;
+  font-size:0.96rem;
+  font-weight:300;
+  color:#2b2720;
+  letter-spacing:0.03em;
+}
+.body p{
+  margin-bottom:1.7rem;
+  opacity:0;transform:translateY(12px);
+}
+.body p:nth-child(1){animation:up 0.85s ease forwards 0.75s}
+.body p:nth-child(2){animation:up 0.85s ease forwards 1.0s}
+.body p:nth-child(3){animation:up 0.85s ease forwards 1.25s}
+.body p:nth-child(4){animation:up 0.85s ease forwards 1.5s}
+.body p:nth-child(5){animation:up 0.85s ease forwards 1.75s}
+.body p:nth-child(6){animation:up 0.85s ease forwards 2.0s}
+.body p:nth-child(7){animation:up 0.85s ease forwards 2.25s}
+.body p:nth-child(8){animation:up 0.85s ease forwards 2.5s}
+
+@keyframes up{to{opacity:1;transform:translateY(0)}}
+
+.closing{
+  margin-top:3rem;text-align:right;
+  opacity:0;animation:up 0.85s ease forwards 2.75s;
+}
+.closing-name{
+  font-size:1.05rem;font-weight:500;
+  letter-spacing:0.08em;color:var(--ink);
+}
+.closing-date{
+  margin-top:0.4rem;
+  font-family:'Cormorant Garamond',serif;
+  font-size:0.82rem;color:var(--soft);letter-spacing:0.1em;
+}
+
+.foot{
+  margin-top:5rem;text-align:center;
+  opacity:0;animation:up 0.85s ease forwards 3s;
+}
+.foot span{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.2rem;color:var(--accent);
+  letter-spacing:0.35em;opacity:0.45;
+}
+
+@media(max-width:580px){
+  .env-wrap{width:260px;height:174px}
+  .flap-shape{border-left-width:130px;border-right-width:130px;border-top-width:96px}
+  .flap-wrap{height:96px}
+  .env-body::after{border-left-width:130px;border-right-width:130px;border-bottom-width:96px}
+  .letter-peek{width:222px}
+  .page{padding:4rem 1.5rem 6rem}
+  .body{font-size:0.92rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ENVELOPE SCENE -->
+<div id="scene">
+  <div class="env-wrap" id="env" onclick="open_env()">
+
+    <div class="letter-peek">
+      <span class="peek-text">俊俊，</span>
+    </div>
+
+    <div class="env-body"></div>
+
+    <div class="seal">
+      <svg viewBox="0 0 24 24"><path d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z"/></svg>
+    </div>
+
+    <div class="flap-wrap">
+      <div class="flap-shape"></div>
+    </div>
+
+  </div>
+
+  <div class="prompt"><p>轻触打开</p></div>
+</div>
+
+<!-- LETTER PAGE -->
+<div id="letter-page">
+  <div class="page">
+
+    <div class="l-header">
+      <div class="l-date-top">二〇二六年 · 成都</div>
+      <div class="l-orn">
+        <div class="l-orn-line"></div>
+        <div class="l-orn-dot"></div>
+        <div class="l-orn-line"></div>
+      </div>
+    </div>
+
+    <div class="salutation">俊俊，</div>
+
+    <div class="body">
+      <p>去年这个时候在机场我给你写了一些话，所以想着今年也写一些话给你好了。</p>
+
+      <p>这次是我们在一起一年多第一次在同一个空间生活这么久。因为可以陪在彼此身边，所以我们有了很多快乐的时候。但也因为长时间暴露在另一个人面前，我们也有不适应。还有随着时而出现的、猝不及防的矛盾而来的小心翼翼、无力，甚至对这段关系是否该继续而感到游移。</p>
+
+      <p>对我们双方来说，应该都有过同样的感受，恰恰因为我们有同样的感受，往往需要再掏空自己才能把安慰对方的话说出口。而包容和忍耐的边界又模糊不清，无限的让步也可以成为一种折磨。</p>
+
+      <p>这应该是我们从来没有料想过的，我们多数时候把爱和快乐划等号，因此都感到轻松。偶尔的不快乐也会被长时间分开导致的思念而代替，好像一切问题见一面就可以得到解决。而这次的问题不是因为不能见面产生，反倒是由一种前所未有的高的见面频率而导致的。通常的情绪出口成了情绪的来源。这种问题来的太快，我们似乎都还没有做好准备。</p>
+
+      <p>我写下这些并不是为了指责你，也不是因为我后悔来成都。有天晚上我跟你讲，我会因为把让自己不快乐的事做好而感到快乐。我习得一种天生乐观的诠释学，把一切感受解释成一种开放的境遇。我想让自己可以承受更多快乐和痛苦，甚至有时候太过极端。我的快乐对你来说太过强烈，我的平静对你来说又显得淡漠反常。</p>
+
+      <p>我想表达的是，矛盾的意义在于，我们摸到了边界，知道再进一步也许我们就都没有办法再承受。这不意味着我们永远被那种对爱情天真的信仰放逐了，而是说，也许恰恰只有在那种天真的信仰被抛弃之后，我们才真正开始爱情。</p>
+
+      <p>你又问了我一次，我会不会讨厌你，就像去年那样，只是这次你还带着戏谑的口吻说我人真好。我的答案还是一样。我喜欢真实。</p>
+
+      <p>我知道太长的文字会让人有压力，你就当我记给自己看吧。提出分手的人会受伤，没有挽留的人也不一定更舍得。至于你想要做的事情，找到真正能够驱动你的一种意义，和你真正可以保持的一种节律，持之以恒地做吧。</p>
+    </div>
+
+    <div class="closing">
+      <div class="closing-name">爱你的研制</div>
+      <div class="closing-date">2026年3月31日</div>
+    </div>
+
+    <div class="foot"><span>· · ·</span></div>
+
+  </div>
+</div>
+
+<script>
+  let done = false;
+
+  function open_env() {
+    if (done) return;
+    done = true;
+
+    const env = document.getElementById('env');
+    env.style.cursor = 'default';
+    env.onclick = null;
+
+    // animate envelope open
+    env.classList.add('opening');
+
+    // after envelope animation finishes, transition to letter
+    setTimeout(() => {
+      document.getElementById('scene').classList.add('hide');
+      setTimeout(() => {
+        document.getElementById('scene').style.display = 'none';
+        document.body.style.overflow = 'auto';
+        document.getElementById('letter-page').classList.add('show');
+      }, 700);
+    }, 1300);
+  }
+</script>
+</body>
+</html>
